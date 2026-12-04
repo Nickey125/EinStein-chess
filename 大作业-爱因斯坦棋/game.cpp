@@ -1,31 +1,33 @@
 #include "game.h"
 
 //检测移动合理性；
-bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& gamestate) {
-	if ((x1 >= 1 && x1 <= 5) &&
-		(x2 >= 1 && x2 <= 5) &&
-		(y1 >= 1 && y1 <= 5) &&
-		(y2 >= 1 && y2 <= 5)) {
-		/*if (board[x1][y1] != 0) {
-			if (abs(x1 - x2) + abs(y1 - y2) == 1) {
-				return 1;
-			}
-		}*/
-		if (who == 0) { //红
-			if (gamestate.board[y1 - 1][x1 - 1] > 0) {
-				if ((x2 - x1) >= 0 && (x2 - x1) <= 1 &&
-					(y2 - y1) >= 0 && (y2 - y1) <= 1 &&
-					(x2 - x1) + (y2 - y1) != 0) {
+bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& gamestate,int c1,int c2) {
+	if (gamestate.board[y1 - 1][x1 - 1] == c1 - 7 * who || gamestate.board[y1 - 1][x1 - 1] == c2 - 7 * who) {
+		if ((x1 >= 1 && x1 <= 5) &&
+			(x2 >= 1 && x2 <= 5) &&
+			(y1 >= 1 && y1 <= 5) &&
+			(y2 >= 1 && y2 <= 5)) {
+			/*if (board[x1][y1] != 0) {
+				if (abs(x1 - x2) + abs(y1 - y2) == 1) {
 					return 1;
 				}
+			}*/
+			if (who == 0) { //红
+				if (gamestate.board[y1 - 1][x1 - 1] > 0) {
+					if ((x2 - x1) >= 0 && (x2 - x1) <= 1 &&
+						(y2 - y1) >= 0 && (y2 - y1) <= 1 &&
+						(x2 - x1) + (y2 - y1) != 0) {
+						return 1;
+					}
+				}
 			}
-		}
-		else { //who=1;蓝色；
-			if (gamestate.board[y1 - 1][x1 - 1] < 0) {
-				if ((x2 - x1) >= -1 && (x2 - x1) <= 0 &&
-					(y2 - y1) >= -1 && (y2 - y1) <= 0 &&
-					(x2 - x1) + (y2 - y1) != 0) {
-					return 1;
+			else { //who=1;蓝色；
+				if (gamestate.board[y1 - 1][x1 - 1] < 0) {
+					if ((x2 - x1) >= -1 && (x2 - x1) <= 0 &&
+						(y2 - y1) >= -1 && (y2 - y1) <= 0 &&
+						(x2 - x1) + (y2 - y1) != 0) {
+						return 1;
+					}
 				}
 			}
 		}

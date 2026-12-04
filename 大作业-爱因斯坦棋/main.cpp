@@ -89,6 +89,8 @@ void congratulation(int i) {
 int main() {
 	int putAllowed = 1;//输入合法性检验；
 	int aboutToMove = 0;
+	int choice1 = 0;
+	int choice2 = 0;
 	for (;;) {
 		showboard();
 		//掷骰子；
@@ -121,10 +123,12 @@ int main() {
 			//选定移动棋子；
 			if (gamestate.ifOnBoard[gamestate.whoPut][gamestate.randomNum] == 1) {
 				aboutToMove = gamestate.randomNum;
+				choice1 = aboutToMove;
+				choice2 = aboutToMove;
 			}
 			else {
-				int choice1 = maxNear(gamestate.randomNum, gamestate.whoPut,gamestate);
-				int choice2 = minNear(gamestate.randomNum, gamestate.whoPut,gamestate);
+				choice1 = maxNear(gamestate.randomNum, gamestate.whoPut,gamestate);
+				choice2 = minNear(gamestate.randomNum, gamestate.whoPut,gamestate);
 				if (maxNear(gamestate.randomNum, gamestate.whoPut, gamestate) * minNear(gamestate.randomNum, gamestate.whoPut, gamestate) == 0) {
 					aboutToMove = max(maxNear(gamestate.randomNum, gamestate.whoPut, gamestate), minNear(gamestate.randomNum, gamestate.whoPut, gamestate));
 				}
@@ -140,24 +144,29 @@ int main() {
 			}
 
 			int x1, y1, x2, y2;
-			//手动调试：
-			if (gamestate.autoInput == 0) {
-				cout << "请按x1 y1 x2 y2格式(x-列，y-行)，输入被棋子位置与落子位置" << endl;
-				cin >> x1 >> y1 >> x2 >> y2;
+			if (gamestate.aiSide[gamestate.whoPut] == 1) {
+				continue;
 			}
-			//接入随机数：
-			//确定移动棋子的位置；
 			else {
-				x1 = -1;
-				y1 = -1;
-				findChess(aboutToMove, gamestate.whoPut, x1, y1, gamestate);
+				//手动调试：
+				if (gamestate.autoInput == 0) {
+					cout << "请按x1 y1 x2 y2格式(x-列，y-行)，输入被棋子位置与落子位置" << endl;
+					cin >> x1 >> y1 >> x2 >> y2;
+				}
+				//接入随机数：
+				//确定移动棋子的位置；
+				else {
+					x1 = -1;
+					y1 = -1;
+					findChess(aboutToMove, gamestate.whoPut, x1, y1, gamestate);
 
-				char name[2] = { 'R','B' };
-				cout << name[gamestate.whoPut] << aboutToMove << "棋子将被移动，请输入落点坐标(x-列 y-行):" << endl;
-				cin >> x2 >> y2;
+					char name[2] = { 'R','B' };
+					cout << name[gamestate.whoPut] << aboutToMove << "棋子将被移动，请输入落点坐标(x-列 y-行):" << endl;
+					cin >> x2 >> y2;
 
+				}
 			}
-			if (ifMoveAllowed(x1, y1, x2, y2, gamestate.whoPut,gamestate)) {
+			if (ifMoveAllowed(x1, y1, x2, y2, gamestate.whoPut,gamestate,choice1,choice2)) {
 				moveChess(x1, y1, x2, y2, gamestate);
 				//判断胜负；
 				if (haswin(gamestate)) {
