@@ -4,6 +4,7 @@
 #include <random>
 #include<sstream>
 #include "game.h"
+#include "ai.h"
 using namespace std;
 
 int rollDice() {
@@ -27,7 +28,21 @@ int rollDice() {
 //int whoPut = 0;//落子方 0-红 1-蓝；
 //int randomNum = 0;//随机数 0为没有随机；
 
-GameState gamestate = {};//游戏数据，详见game.h定义
+GameState gamestate = {
+	{
+		{1,2,3,0,0},
+		{4,5,0,0,0},
+		{6,0,0,0,-1},
+		{0,0,0,-2,-3},
+		{0,0,-4,-5,-6}
+	},
+	{{6,1,1,1,1,1,1},{6,1,1,1,1,1,1}},
+	0,//whoPut
+	0,//randomNum
+	0,//roundnum
+	{0,1},//aiSide[2]
+	1 //autoInput
+};//游戏数据，详见game.h定义
 
 //打印棋盘
 /*
@@ -127,12 +142,13 @@ int main() {
 				choice2 = aboutToMove;
 			}
 			else {
+				aboutToMove = 0;
 				choice1 = maxNear(gamestate.randomNum, gamestate.whoPut,gamestate);
 				choice2 = minNear(gamestate.randomNum, gamestate.whoPut,gamestate);
-				if (maxNear(gamestate.randomNum, gamestate.whoPut, gamestate) * minNear(gamestate.randomNum, gamestate.whoPut, gamestate) == 0) {
-					aboutToMove = max(maxNear(gamestate.randomNum, gamestate.whoPut, gamestate), minNear(gamestate.randomNum, gamestate.whoPut, gamestate));
-				}
-				else aboutToMove = askToChoose(choice1, choice2, gamestate.whoPut);
+				//if (maxNear(gamestate.randomNum, gamestate.whoPut, gamestate) * minNear(gamestate.randomNum, gamestate.whoPut, gamestate) == 0) {
+				//	aboutToMove = max(maxNear(gamestate.randomNum, gamestate.whoPut, gamestate), minNear(gamestate.randomNum, gamestate.whoPut, gamestate));
+				//}
+				//else aboutToMove = askToChoose(choice1, choice2, gamestate.whoPut);
 			}
 		}
 		//等待移动；
@@ -144,8 +160,13 @@ int main() {
 			}
 
 			int x1, y1, x2, y2;
-			if (gamestate.aiSide[gamestate.whoPut] == 1) {
-				continue;
+			if (gamestate.aiSide[gamestate.whoPut] != 0) {
+				//AI接入
+				Put putchess = ai(gamestate);
+				x1 = putchess.x1;
+				y1 = putchess.y1;
+				x2 = putchess.x2;
+				y2 = putchess.y2;
 			}
 			else {
 				//手动调试：
@@ -158,6 +179,7 @@ int main() {
 				else {
 					x1 = -1;
 					y1 = -1;
+					if(aboutToMove==0)aboutToMove = askToChoose(choice1, choice2, gamestate.whoPut);
 					findChess(aboutToMove, gamestate.whoPut, x1, y1, gamestate);
 
 					char name[2] = { 'R','B' };
