@@ -40,7 +40,7 @@ GameState gamestate = {
 	0,//whoPut
 	0,//randomNum
 	0,//roundnum
-	{0,1},//aiSide[2]
+	{1,2},//aiSide[2]
 	1 //autoInput
 };//游戏数据，详见game.h定义
 

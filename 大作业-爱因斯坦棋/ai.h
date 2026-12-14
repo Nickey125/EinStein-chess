@@ -12,4 +12,4 @@ int monteCarloJudge(const GameState& gamestate,const Put& putchess,int times);
 int winnextstep(const Put& putchess, const GameState& gamestate);
 int simulation(GameState gamestate);
 Put ai(const GameState& gamestate);
-int easyjudge(const Put& putchess, const GameState& gamestate);
+int easyjudge(const GameState& gamestate, const Put& putchess);

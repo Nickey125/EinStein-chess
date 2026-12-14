@@ -128,9 +128,8 @@ Put ai(const GameState& gamestate) { //ai主程序；
 	//将生成的方案进行打分；
 	putchess[0].grade = 1;
 	for (int i = 0; i < numofput; i++) {
-		/*GameState temp = gamestate;
-		moveChess(putchess[i].x1, putchess[i].y1, putchess[i].x2, putchess[i].y2, temp);*/
-		putchess[i].grade = monteCarloJudge(gamestate,putchess[i],1000);
+		if(gamestate.aiSide[gamestate.whoPut]==2)putchess[i].grade = monteCarloJudge(gamestate, putchess[i], 1000);
+		else if (gamestate.aiSide[gamestate.whoPut] == 1)putchess[i].grade = easyjudge(gamestate, putchess[i]);
 	}
 	//遍历选取最大的方案返回；
 	Put returnPut = {};
@@ -179,8 +178,10 @@ int winnextstep(const Put& putchess,const GameState& gamestate) {
 	return 0;
 }
 
-int easyjudge(const Put& putchess,const GameState& gamestate) {
+int easyjudge(const GameState& gamestate, const Put& putchess) {
 	int grade = 1;
+	GameState temp = gamestate;
+	moveChess(putchess.x1, putchess.y1, putchess.x2, putchess.y2, temp);
 	//对下一步成功给予极大奖励;
 	if ((gamestate.board[0][0] < 0 && gamestate.whoPut == 1)||(gamestate.ifOnBoard[0][0]==0))return 99999;
 	else if ((gamestate.board[4][4] > 0 && gamestate.whoPut == 0)||(gamestate.ifOnBoard[1][0] == 0))return 99999;
