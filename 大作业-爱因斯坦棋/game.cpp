@@ -1,4 +1,7 @@
+#include<algorithm>
 #include "game.h"
+
+using namespace std;
 
 //检测移动合理性；
 bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& gamestate,int c1,int c2) {
@@ -65,6 +68,22 @@ int minNear(int i, int who, const GameState& gamestate) {
 	return 0;
 }
 
+void getChoices(const GameState& gamestate,int& choice1,int& choice2,int& aboutToMove) {
+	if (gamestate.ifOnBoard[gamestate.whoPut][gamestate.randomNum] == 1) {
+		aboutToMove = gamestate.randomNum;
+		choice1 = aboutToMove;
+		choice2 = aboutToMove;
+	}
+	else {
+		aboutToMove = 0;
+		choice1 = maxNear(gamestate.randomNum, gamestate.whoPut, gamestate);
+		choice2 = minNear(gamestate.randomNum, gamestate.whoPut, gamestate);
+		if (maxNear(gamestate.randomNum, gamestate.whoPut, gamestate) * minNear(gamestate.randomNum, gamestate.whoPut, gamestate) == 0) {
+			aboutToMove = max(maxNear(gamestate.randomNum, gamestate.whoPut, gamestate), minNear(gamestate.randomNum, gamestate.whoPut, gamestate));
+		}
+	}
+}
+
 //进行移动
 void moveChess(int x1, int y1, int x2, int y2, GameState& gamestate) {
 	//也许应该先经行吃子判断，改变相应棋子状态？
@@ -86,4 +105,39 @@ int haswin(const GameState& gamestate) {
 	if (gamestate.board[0][0] < 0 || gamestate.ifOnBoard[0][0] == 0) return -1;//蓝方win
 	else if (gamestate.board[4][4] > 0 || gamestate.ifOnBoard[1][0] == 0) return 1;
 	else return 0;
+}
+
+//检测棋盘数据合理性，并重建ifOnBoard;
+bool rebuildIfOnBoard(GameState& gamestate) {
+	// 清空原来的存活信息
+	for (int i = 0; i < 2; i++) {
+		for (int j = 0; j <= 6; j++) {
+			gamestate.ifOnBoard[i][j] = 0;
+		}
+	}
+	for (int i = 0; i <= 4; i++) {
+		for (int k = 0; k <= 4; k++) {
+			if (gamestate.board[i][k] < -6 || gamestate.board[i][k] > 6)return 0;
+			if (gamestate.board[i][k] == 0)continue;
+			else if (gamestate.board[i][k] < 0) {
+				//blue;
+				//重复错误检测;
+				if (gamestate.ifOnBoard[1][7 + gamestate.board[i][k]] == 1) {
+					return false;
+				}
+				gamestate.ifOnBoard[1][0]++;
+				gamestate.ifOnBoard[1][7 + gamestate.board[i][k]] = 1;
+			}
+			else {
+				//red
+				if (gamestate.ifOnBoard[0][gamestate.board[i][k]] == 1) {
+					return false;
+				}
+				gamestate.ifOnBoard[0][0]++;
+				gamestate.ifOnBoard[0][gamestate.board[i][k]] = 1;
+			}
+			//重复错误
+		}
+	}
+
 }

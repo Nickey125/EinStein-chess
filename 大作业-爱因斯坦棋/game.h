@@ -29,6 +29,8 @@ struct GameState { //由AI建议,用于存储整个棋局的信息；
 	int autoInput = 0;//是否自动填充候选棋子（和朋友玩较为方便）
 };
 
+bool rebuildIfOnBoard(GameState& state);
+void getChoices(const GameState& gamestate, int& choice1, int& choice2, int& aboutToMove);
 bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& gamestate,int c1,int c2);
 void findChess(int num, int who, int& x, int& y, const GameState& gamestate);
 void moveChess(int x1, int y1, int x2, int y2, GameState& gamestate);
