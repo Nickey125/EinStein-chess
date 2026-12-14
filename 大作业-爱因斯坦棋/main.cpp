@@ -7,6 +7,9 @@
 #include "ai.h"
 using namespace std;
 
+void playGame();
+int showMenu();
+
 int rollDice() {
 	static std::mt19937 engine{ std::random_device{}() };
 	std::uniform_int_distribution<int> dice(1, 6);
@@ -28,21 +31,73 @@ int rollDice() {
 //int whoPut = 0;//落子方 0-红 1-蓝；
 //int randomNum = 0;//随机数 0为没有随机；
 
-GameState gamestate = {
-	{
-		{1,2,3,0,0},
-		{4,5,0,0,0},
-		{6,0,0,0,-1},
-		{0,0,0,-2,-3},
-		{0,0,-4,-5,-6}
-	},
-	{{6,1,1,1,1,1,1},{6,1,1,1,1,1,1}},
-	0,//whoPut
-	0,//randomNum
-	0,//roundnum
-	{1,2},//aiSide[2]
-	1 //autoInput
-};//游戏数据，详见game.h定义
+//GameState gamestate = {
+//	{
+//		{1,2,3,0,0},
+//		{4,5,0,0,0},
+//		{6,0,0,0,-1},
+//		{0,0,0,-2,-3},
+//		{0,0,-4,-5,-6}
+//	},
+//	{{6,1,1,1,1,1,1},{6,1,1,1,1,1,1}},
+//	0,//whoPut
+//	0,//randomNum
+//	0,//roundnum
+//	{1,2},//aiSide[2]
+//	1 //autoInput
+//};//游戏数据，详见game.h定义
+
+GameState gamestate;
+void newGame() { //用于初始化;
+	gamestate = GameState{};
+
+	gamestate.aiSide[0] = 0;
+	gamestate.aiSide[1] = 2;
+
+	gamestate.autoInput = 1;
+}
+
+bool hasGame = 0;//在全局记录是否有游戏正在进行;
+
+int main() {
+	while (true) {
+		int choice = showMenu();
+
+		switch (choice) {
+		case 1:
+			newGame();
+			hasGame = true;
+			playGame();
+			break;
+
+		case 2:
+			if (hasGame) {
+				playGame();
+			}
+			else {
+				cout << "当前没有可以继续的游戏。" << endl;
+				system("pause");
+			}
+			break;
+
+		case 3:
+			// 后续实现保存游戏
+			break;
+
+		case 4:
+			// 后续实现读取存档
+			break;
+
+		case 5:
+			// 后续实现操作说明
+			break;
+
+		case 0:
+			return 0;
+		}
+	}
+}
+
 
 //打印棋盘
 /*
@@ -60,6 +115,42 @@ GameState gamestate = {
   +----+----+----+----+----+
   round1 State:Blue Rondom:
 */
+int showMenu() { //展示菜单;
+	while (true) {
+		system("cls");
+
+		cout << "=====================================" << endl;
+		cout << "             爱因斯坦棋" << endl;
+		cout << "=====================================" << endl;
+		cout << endl;
+
+		cout << "          1. 开始新游戏" << endl;
+		cout << "          2. 继续游戏" << endl;
+		cout << "          3. 保存游戏" << endl;
+		cout << "          4. 读取存档" << endl;
+		cout << "          5. 操作说明" << endl;
+		cout << "          0. 退出游戏" << endl;
+
+		cout << endl;
+		cout << "=====================================" << endl;
+		cout << "请选择：";
+
+		string input;
+
+		if (!getline(cin, input)) { //读取失败则返回0;***
+			return 0;
+		}
+
+		if (input.length() == 1 &&
+			input[0] >= '0' && input[0] <= '5') {
+			return input[0] - '0';
+		}
+
+		cout << "输入不合法，请重新选择。" << endl;
+		system("pause"); //暂停等待阅读
+	}
+}
+
 void showboard() {
 	string out[13] = { "B1","B2","B3","B4","B5","B6","  ","R1","R2","R3","R4","R5","R6" };
 	string who[2] = { "red ","blue" };
@@ -101,7 +192,7 @@ void congratulation(int i) {
 	cout << "----------------------------" << endl;
 }
 
-int main() {
+void playGame() {
 	int putAllowed = 1;//输入合法性检验；
 	int aboutToMove = 0;
 	int choice1 = 0;
@@ -194,7 +285,10 @@ int main() {
 				if (haswin(gamestate)) {
 					//哪方？播报！
 					congratulation(haswin(gamestate));
-					return 0;
+					hasGame = false;
+
+					system("pause");
+					return;
 				}
 				else {
 					//开始下局;
@@ -208,5 +302,5 @@ int main() {
 			}
 		}
 	}
-	return 0;
+	return;
 }
