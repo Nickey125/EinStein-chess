@@ -1,5 +1,5 @@
 #pragma once
-
+#include "game.h"
 struct Put {
 	int x1;
 	int y1;
@@ -8,5 +8,8 @@ struct Put {
 	int grade;
 };
 
-Put ai(GameState gamestate);
-int easyjudge(Put putchess, GameState gamestate);
+int monteCarloJudge(const GameState& gamestate,const Put& putchess,int times);
+int winnextstep(const Put& putchess, const GameState& gamestate);
+int simulation(GameState gamestate);
+Put ai(const GameState& gamestate);
+int easyjudge(const Put& putchess, const GameState& gamestate);
