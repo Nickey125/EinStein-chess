@@ -15,6 +15,8 @@ using namespace std;
 void playGame();
 int showMenu();
 void showInstructions();
+int chooseSave(bool isSave);
+bool confirmOverwrite();
 
 const string playerName[6] = {
 	"人类玩家",
@@ -284,12 +286,32 @@ int main() {
 			}
 			break;
 
-		case 3:
+		case 3: {
 			if (!hasGame) {
 				cout << "当前没有可以保存的游戏。" << endl;
+				system("pause");
+				break;
 			}
-			else if (saveGame(gamestate)) {
-				cout << "游戏保存成功！" << endl;
+
+			// 选择存档位置
+			int id = chooseSave(true);
+
+			// 取消保存
+			if (id == -1) {
+				break;
+			}
+
+			// 已有存档时询问是否覆盖
+			if (saveExists(id)) {
+				if (!confirmOverwrite()) {
+					break;
+				}
+			}
+
+			// 正式保存
+			if (saveGame(gamestate, id)) {
+				cout << "游戏已成功保存至存档"
+					<< id << "！" << endl;
 			}
 			else {
 				cout << "游戏保存失败！" << endl;
@@ -297,19 +319,50 @@ int main() {
 
 			system("pause");
 			break;
+		}
+		case 4: {
+			// 选择存档位置
+			int id = chooseSave(false);
 
-		case 4:
-			if (loadGame(gamestate)) {
-				hasGame = true;
-				cout << "读取存档成功！" << endl;
-				system("pause");
-				playGame();
+			// 取消读取
+			if (id == -1) {
+				break;
 			}
-			else {
+
+			// 先读取至临时变量
+			GameState temp;
+
+			if (!loadGame(temp, id)) {
 				cout << "存档不存在或存档已损坏！" << endl;
 				system("pause");
+				break;
 			}
+
+			// 防止当前游戏进度丢失
+			if (hasGame) {
+				cout << "读取存档将放弃当前未保存的进度！" << endl;
+				cout << "是否继续？(Y/N)：";
+
+				string input;
+
+				if (!getline(cin, input) ||
+					(input != "Y" && input != "y")) {
+					break;
+				}
+			}
+
+			// 正式替换游戏状态
+			gamestate = temp;
+			hasGame = true;
+
+			cout << "成功读取存档" << id << "！" << endl;
+
+			system("pause");
+
+			playGame();
+
 			break;
+		}
 		case 5:
 			showInstructions();
 			break;
@@ -755,9 +808,11 @@ void showInstructions() {
 			cout << endl;
 
 			cout << "4. 保存与读取" << endl;
-			cout << "   在主菜单输入3，将当前游戏保存至save.txt。" << endl;
-			cout << "   在主菜单输入4，读取存档并继续游戏。" << endl;
-			cout << "   每次保存都会覆盖原有存档。" << endl;
+			cout << "   在主菜单输入3，选择存档位置并保存游戏。" << endl;
+			cout << "   在主菜单输入4，选择已有存档并继续游戏。" << endl;
+			cout << "   系统提供" << SAVE_COUNT << "个独立存档位置。" << endl;
+			cout << "   存档界面可预览回合数、行动方及双方类型。" << endl;
+			cout << "   覆盖已有存档前，系统将要求确认。" << endl;
 			cout << endl;
 
 			cout << "5. 注意事项" << endl;
@@ -803,5 +858,124 @@ void showInstructions() {
 			cout << "输入不合法，请重新选择！" << endl;
 			system("pause");
 		}
+	}
+}
+
+//下列为多存档相关函数***
+// 存档选择界面
+int chooseSave(bool isSave) {
+
+	while (true) {
+		system("cls");
+
+		cout << "==================================================" << endl;
+
+		if (isSave) {
+			cout << "                    保存游戏" << endl;
+		}
+		else {
+			cout << "                    读取游戏" << endl;
+		}
+
+		cout << "==================================================" << endl;
+		cout << endl;
+
+		// 遍历所有存档
+		for (int i = 1; i <= SAVE_COUNT; i++) {
+
+			cout << "  存档" << i << "    ";
+
+			// 文件不存在或无法打开
+			if (!saveExists(i)) {
+				cout << "[空存档或不可访问]" << endl;
+				continue;
+			}
+
+			// 临时读取存档信息
+			GameState temp;
+
+			if (!loadGame(temp, i)) {
+				cout << "[存档损坏]" << endl;
+				continue;
+			}
+
+			// 显示回合数
+			cout << "第" << temp.roundnum << "回合    ";
+
+			// 显示行动方
+			if (temp.whoPut == 0) {
+				cout << "红方行动    ";
+			}
+			else {
+				cout << "蓝方行动    ";
+			}
+
+			// 显示双方控制方式
+			cout << playerName[temp.aiSide[0]]
+				<< " vs "
+				<< playerName[temp.aiSide[1]]
+				<< endl;
+		}
+
+		cout << endl;
+		cout << "==================================================" << endl;
+		cout << "  Q. 返回主菜单" << endl;
+		cout << endl;
+
+		if (isSave) {
+			cout << "请选择保存位置：";
+		}
+		else {
+			cout << "请选择读取位置：";
+		}
+
+		int choice = readOption(SAVE_COUNT);
+
+		// 取消操作
+		if (choice == -1) {
+			return -1;
+		}
+
+		// 排除0
+		if (choice == 0) {
+			cout << "存档编号不合法！" << endl;
+			system("pause");
+			continue;
+		}
+
+		// 读取时检查存档是否存在
+		if (!isSave && !saveExists(choice)) {
+			cout << "该位置没有可读取的存档！" << endl;
+			system("pause");
+			continue;
+		}
+
+		return choice;
+	}
+}
+// 确认是否覆盖存档
+bool confirmOverwrite() {
+
+	while (true) {
+
+		cout << endl;
+		cout << "该位置已有存档，确认覆盖吗？(Y/N)：";
+
+		string input;
+
+		if (!getline(cin, input)) {
+			return false;
+		}
+
+		if (input == "Y" || input == "y") {
+			return true;
+		}
+
+		if (input == "N" || input == "n" ||
+			input == "Q" || input == "q") {
+			return false;
+		}
+
+		cout << "输入不合法，请输入Y或N！" << endl;
 	}
 }

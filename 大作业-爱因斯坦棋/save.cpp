@@ -3,6 +3,27 @@
 #include <string>
 using namespace std;
 
+//兼容多存档
+// 根据存档编号生成文件名***
+string getSaveName(int id) {
+    if (id == 1) {
+        return "save.txt";
+    }
+
+    return "save" + to_string(id) + ".txt";
+}
+
+// 检查存档文件是否能够打开***
+bool saveExists(int id) {
+    if (id < 1 || id > SAVE_COUNT) {
+        return false;
+    }
+
+    ifstream fin(getSaveName(id));
+
+    return fin.is_open();
+}
+
 //第一版的存档格式;
 //EINSTEIN_V1 存档格式版本
 //0 4 12 行动方、骰点、回合数
@@ -13,8 +34,17 @@ using namespace std;
 //0 0 0 - 2 - 3
 //0 0 - 4 - 5 - 6
 
-bool loadGame(GameState& gamestate) {
-    ifstream fin("save.txt");
+bool loadGame(GameState& gamestate, int id) {
+
+    //ifstream fin("save.txt");
+
+    //多存档兼容
+    // 检查存档编号
+    if (id < 1 || id > SAVE_COUNT) {
+        return false;
+    }
+
+    ifstream fin(getSaveName(id));
     if (!fin.is_open()) {
         return false;
     }
@@ -90,9 +120,18 @@ bool loadGame(GameState& gamestate) {
     return true;
 }
 
-bool saveGame(const GameState& gamestate) {
+bool saveGame(const GameState& gamestate, int id) {
 	//向save.txt
-	ofstream fout("save.txt");
+    
+	//ofstream fout("save.txt");
+    
+    //多存档兼容
+    // 检查存档编号
+    if (id < 1 || id > SAVE_COUNT) {
+        return false;
+    }
+
+    ofstream fout(getSaveName(id));
 	// 判断文件是否成功打开
 	if (!fout.is_open()) {
 		return false;
