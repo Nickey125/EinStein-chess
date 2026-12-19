@@ -326,7 +326,7 @@ bool setupLayout(GameState& state, int mode) {
 			int order[6] = { 1,2,3,4,5,6 };
 
 			// Ëæ»ú²¼¾Ö
-			if (mode == 2) {
+			if (mode == 2 && state.aiSide[side] == 0) {
 				shuffle(order, order + 6, rng);
 			}
 

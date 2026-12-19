@@ -11,8 +11,10 @@
 #include"save.h"
 using namespace std;
 
+//一些函数声明
 void playGame();
 int showMenu();
+void showInstructions();
 
 const string playerName[6] = {
 	"人类玩家",
@@ -190,7 +192,7 @@ bool newGame() { //用于初始化;
 			cout << "       " << "操作模式：手动输入起点和终点" << endl;
 		}
 		else {
-			cout << "操作模式：自动确定起点" << endl;
+			cout << "       " << "操作模式：自动确定起点" << endl;
 		}
 	}
 
@@ -212,37 +214,40 @@ bool newGame() { //用于初始化;
 	//询问布局相关
 	system("cls");
 
-	cout << "=====================================" << endl;
-	cout << "             开局布局设置" << endl;
-	cout << "=====================================" << endl;
-	cout << endl;
+	int layoutMode = 3;
 
-	cout << "       1. 手动布局" << endl;
-	cout << "       2. 自动随机布局" << endl;
-	cout << "       3. 预设推荐布局" << endl;
-	cout << "       Q. 返回主菜单" << endl;
+	if (temp.aiSide[0] == 0 || temp.aiSide[1] == 0) {
+		system("cls");
 
-	cout << endl;
-	cout << "=====================================" << endl;
+		cout << "=====================================" << endl;
+		cout << "             棋子布局设置" << endl;
+		cout << "=====================================" << endl;
+		cout << endl;
 
-	int layoutMode;
+		cout << "       1. 手动布局" << endl;
+		cout << "       2. 自动随机布局" << endl;
+		cout << "       3. 预设推荐布局" << endl;
+		cout << "       Q. 返回主菜单" << endl;
 
-	while (true) {
+		cout << endl;
+		cout << "=====================================" << endl;
 
-		cout << "请选择布局方式：";
+		while (true) {
+			cout << "请选择布局方式：";
 
-		layoutMode = readOption(3);
+			layoutMode = readOption(3);
 
-		if (layoutMode == -1) {
-			return false;
+			if (layoutMode == -1) {
+				return false;
+			}
+
+			if (layoutMode == 0) {
+				cout << "请输入1~3之间的数字！" << endl;
+				continue;
+			}
+
+			break;
 		}
-
-		if (layoutMode == 0) {
-			cout << "请输入1~3之间的数字！" << endl;
-			continue;
-		}
-
-		break;
 	}
 
 	//进行布局
@@ -306,7 +311,7 @@ int main() {
 			}
 			break;
 		case 5:
-			// 后续实现操作说明
+			showInstructions();
 			break;
 
 		case 0:
@@ -639,4 +644,164 @@ void playGame() {
 		}
 	}
 	return;
+}
+
+// 操作说明***
+void showInstructions() {
+
+	int page = 1;
+
+	while (true) {
+		system("cls");
+
+		cout << "==================================================" << endl;
+		cout << "                 爱因斯坦棋操作说明" << endl;
+		cout << "==================================================" << endl;
+		cout << endl;
+
+		switch (page) {
+
+		case 1:
+			cout << "【一、游戏规则】                          (1/3)" << endl;
+			cout << endl;
+
+			cout << "1. 棋盘与棋子" << endl;
+			cout << "   游戏使用5×5棋盘，双方各有6枚棋子。" << endl;
+			cout << "   R1~R6代表红方棋子，B1~B6代表蓝方棋子。" << endl;
+			cout << "   红方从左上角出发，蓝方从右下角出发。" << endl;
+			cout << "   红方先手，双方轮流行动。" << endl;
+			cout << endl;
+
+			cout << "2. 骰子与棋子选择" << endl;
+			cout << "   每次行动前，系统自动投掷一次六面骰子。" << endl;
+			cout << "   若对应编号的棋子存活，则必须移动该棋子。" << endl;
+			cout << "   若该棋子已被吃掉，则可以选择编号比骰点" << endl;
+			cout << "   小的最大存活棋子或比骰点大的最小存活棋子。" << endl;
+			cout << "   若只有一种选择，则必须移动该棋子。" << endl;
+			cout << endl;
+
+			cout << "3. 移动与吃子" << endl;
+			cout << "   红方可以向右、向下、向右下移动一格。" << endl;
+			cout << "   蓝方可以向左、向上、向左上移动一格。" << endl;
+			cout << "   若目标位置已有棋子，无论敌我均会被吃掉。" << endl;
+			cout << endl;
+
+			cout << "4. 胜利条件（满足任意一项即可）" << endl;
+			cout << "   红方任意棋子到达右下角(5,5)。" << endl;
+			cout << "   蓝方任意棋子到达左上角(1,1)。" << endl;
+			cout << "   吃掉对方全部棋子。" << endl;
+
+			break;
+
+		case 2:
+			cout << "【二、游戏设置与走棋操作】                (2/3)" << endl;
+			cout << endl;
+
+			cout << "1. 开始新游戏" << endl;
+			cout << "   在主菜单输入1，依次选择红蓝双方的控制方式。" << endl;
+			cout << "   输入0选择人类玩家，输入1~5选择不同的AI。" << endl;
+			cout << "   支持双人对战、人机对战及AI对战。" << endl;
+			cout << endl;
+
+			cout << "2. 棋子布局" << endl;
+			cout << "   1. 手动布局：依次输入各棋子的放置位置编号。" << endl;
+			cout << "   2. 随机布局：由系统随机排列棋子。" << endl;
+			cout << "   3. 推荐布局：使用系统预设的棋子排列。" << endl;
+			cout << "   AI自动采用推荐布局，无需玩家操作。" << endl;
+			cout << endl;
+
+			cout << "3. 坐标说明" << endl;
+			cout << "   x表示列，y表示行，坐标范围均为1~5。" << endl;
+			cout << "   左上角为(1,1)，右下角为(5,5)。" << endl;
+			cout << "   输入时使用空格分隔数字，无需输入括号和逗号。" << endl;
+			cout << endl;
+
+			cout << "4. 手动输入起点与终点" << endl;
+			cout << "   输入格式：x1 y1 x2 y2" << endl;
+			cout << "   例如输入：2 1 3 2" << endl;
+			cout << "   表示将(2,1)处的棋子移动至(3,2)。" << endl;
+			cout << endl;
+
+			cout << "5. 自动确定起点" << endl;
+			cout << "   系统自动确定待移动棋子，玩家只需输入终点。" << endl;
+			cout << "   若有两枚可选棋子，则先输入棋子编号。" << endl;
+			cout << "   输入格式：x2 y2    例如：3 2" << endl;
+
+			break;
+
+		case 3:
+			cout << "【三、AI对战与存档管理】                  (3/3)" << endl;
+			cout << endl;
+
+			cout << "1. AI类型" << endl;
+
+			for (int i = 1; i <= 5; i++) {
+				cout << "   " << i << ". " << playerName[i] << endl;
+			}
+
+			cout << endl;
+
+			cout << "2. AI对战" << endl;
+			cout << "   AI将自动计算并执行走棋操作。" << endl;
+			cout << "   每次AI行动后，系统将展示移动及吃子信息。" << endl;
+			cout << "   按任意键继续游戏。" << endl;
+			cout << "   部分AI需要一定的计算时间，请耐心等待。" << endl;
+			cout << endl;
+
+			cout << "3. 返回主菜单" << endl;
+			cout << "   在人类玩家走棋输入时，输入Q或q返回主菜单。" << endl;
+			cout << "   返回菜单后，当前游戏进度将暂时保留。" << endl;
+			cout << "   在主菜单输入2即可继续游戏。" << endl;
+			cout << endl;
+
+			cout << "4. 保存与读取" << endl;
+			cout << "   在主菜单输入3，将当前游戏保存至save.txt。" << endl;
+			cout << "   在主菜单输入4，读取存档并继续游戏。" << endl;
+			cout << "   每次保存都会覆盖原有存档。" << endl;
+			cout << endl;
+
+			cout << "5. 注意事项" << endl;
+			cout << "   输入不合法时，请根据提示重新输入。" << endl;
+			cout << "   非法移动不会改变当前骰点及行动方。" << endl;
+			cout << "   退出程序前请及时保存游戏，以免进度丢失。" << endl;
+
+			break;
+		}
+
+		cout << endl;
+		cout << "==================================================" << endl;
+
+		if (page > 1) {
+			cout << "    A. 上一页";
+		}
+
+		if (page < 3) {
+			cout << "    D. 下一页";
+		}
+
+		cout << "    Q. 返回主菜单" << endl;
+		cout << "==================================================" << endl;
+		cout << "请选择：";
+
+		string input;
+
+		if (!getline(cin, input)) {
+			return;
+		}
+
+		if (input == "q" || input == "Q") {
+			return;
+		}
+
+		if ((input == "a" || input == "A") && page > 1) {
+			page--;
+		}
+		else if ((input == "d" || input == "D") && page < 3) {
+			page++;
+		}
+		else {
+			cout << "输入不合法，请重新选择！" << endl;
+			system("pause");
+		}
+	}
 }

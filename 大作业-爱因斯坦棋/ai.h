@@ -30,5 +30,5 @@ int easyjudge(const GameState& gamestate, const Put& putchess);
 
 //接入由AI编写的v3.2与v4
 Put aiV32(const GameState& gamestate);
-Put aiV4(const GameState& gamestate);
+Put aiV41(const GameState& gamestate);
 

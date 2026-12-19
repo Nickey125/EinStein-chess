@@ -396,7 +396,7 @@ Put ai(const GameState& gamestate) { //ai主程序；
 	//此处提供由GPT编写并训练的两个神经网络模型
 	const int mode = gamestate.aiSide[gamestate.whoPut];
 	if (mode == 4) return aiV32(gamestate);
-	if (mode == 5) return aiV4(gamestate);
+	if (mode == 5) return aiV41(gamestate);
 
 	//将生成的方案进行打分；
 	putchess[0].grade = 1;
