@@ -27,6 +27,12 @@
     <ClCompile Include="save.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="aiV4.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="aiV32.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="game.h">

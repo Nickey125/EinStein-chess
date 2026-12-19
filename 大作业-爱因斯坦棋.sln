@@ -9,6 +9,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Botzone入口", "Botzone入
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "simulation测试", "simulation测试\simulation测试.vcxproj", "{0B7FC42F-CA2B-4D1D-BF96-A80E4B9803E3}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "大作业-爱因斯坦棋-PowerByGPT", "大作业-爱因斯坦棋-PowerByGPT\大作业-爱因斯坦棋-PowerByGPT.vcxproj", "{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -41,6 +43,14 @@ Global
 		{0B7FC42F-CA2B-4D1D-BF96-A80E4B9803E3}.Release|x64.Build.0 = Release|x64
 		{0B7FC42F-CA2B-4D1D-BF96-A80E4B9803E3}.Release|x86.ActiveCfg = Release|Win32
 		{0B7FC42F-CA2B-4D1D-BF96-A80E4B9803E3}.Release|x86.Build.0 = Release|Win32
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Debug|x64.ActiveCfg = Debug|x64
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Debug|x64.Build.0 = Debug|x64
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Debug|x86.ActiveCfg = Debug|Win32
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Debug|x86.Build.0 = Debug|Win32
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Release|x64.ActiveCfg = Release|x64
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Release|x64.Build.0 = Release|x64
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Release|x86.ActiveCfg = Release|Win32
+		{3D7B13ED-36C5-4FC8-AA13-DEEF8770056E}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

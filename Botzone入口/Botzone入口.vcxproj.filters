@@ -24,6 +24,12 @@
     <ClCompile Include="..\大作业-爱因斯坦棋\game.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="..\大作业-爱因斯坦棋\aiV4.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="..\大作业-爱因斯坦棋\aiV32.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\大作业-爱因斯坦棋\ai.h">

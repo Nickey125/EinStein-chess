@@ -53,7 +53,7 @@ bool loadGame(GameState& gamestate) {
     }
     // ºÏ≤ÈAI¿‡–Õ
     for (int i = 0; i < 2; i++) {
-        if (temp.aiSide[i] < 0 || temp.aiSide[i] > 2) {
+        if (temp.aiSide[i] < 0 || temp.aiSide[i] > 5) {
             return false;
         }
     }

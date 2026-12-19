@@ -1,0 +1,18 @@
+H=64 train 3815572 val 63391 test 63096 hard rows 17328 initial val 0.01334185
+epoch 1 val 0.01174489
+epoch 2 val 0.01118160
+epoch 3 val 0.01086834
+epoch 4 val 0.01064895
+epoch 5 val 0.01049467
+epoch 6 val 0.01033018
+epoch 7 val 0.01020406
+epoch 8 val 0.01015530
+epoch 9 val 0.01001124
+epoch 10 val 0.00994743
+epoch 11 val 0.00992537
+epoch 12 val 0.00987164
+epoch 13 val 0.00983398
+epoch 14 val 0.00979232
+epoch 15 val 0.00970598
+epoch 16 val 0.00966172
+test MSE V3 0.01333472 V5 0.00960499

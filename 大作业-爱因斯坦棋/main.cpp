@@ -3,6 +3,9 @@
 #include<stdlib.h>
 #include <random>
 #include<sstream>
+#include <conio.h>
+#include<algorithm>
+#include<string>
 #include "game.h"
 #include "ai.h"
 #include"save.h"
@@ -10,6 +13,23 @@ using namespace std;
 
 void playGame();
 int showMenu();
+
+const string playerName[6] = {
+	"人类玩家",
+	"简单AI(会走而已)",
+	"平坦蒙特卡洛模拟",
+	"蒙特卡洛树搜索",
+	"Expectiminimax",
+	"Neural MCTS"
+};
+
+const string wrongInf[5] = {
+	"",
+	"数据格式错误",
+	"超出棋盘范围",
+	"无可移动棋子",
+	"移动不合规"
+};
 
 int rollDice() {
 	static std::mt19937 engine{ std::random_device{}() };
@@ -48,15 +68,194 @@ int rollDice() {
 //	1 //autoInput
 //};//游戏数据，详见game.h定义
 
-GameState gamestate;
-void newGame() { //用于初始化;
-	gamestate = GameState{};
-	gamestate.aiSide[0] = 0;
-	gamestate.aiSide[1] = 2;
-	gamestate.autoInput = 1;
+bool hasGame = 0;//在全局记录是否有游戏正在进行;
+
+bool confirmNew() { //是否覆盖现有存档，它可能会永久消失？？？
+	while (true) {
+		system("cls");
+
+		cout << "=====================================" << endl;
+		cout << "             开始新游戏" << endl;
+		cout << "=====================================" << endl;
+		cout << endl;
+		cout << "当前有一场尚未结束的游戏！" << endl;
+		cout << "开始新游戏将丢失当前未保存的进度。" << endl;
+		cout << endl;
+		cout << "是否继续？(Y/N)：";
+
+		string input;
+		if (!getline(cin, input)) {
+			return false;
+		}
+
+		if (input == "Y" || input == "y") {
+			return true;
+		}
+		else if (input == "N" || input == "n") {
+			return false;
+		}
+		else {
+			cout << "输入错误，请输入 Y 或 N！" << endl;
+			system("pause");
+		}
+	}
 }
 
-bool hasGame = 0;//在全局记录是否有游戏正在进行;
+GameState gamestate;
+bool newGame() { //用于初始化;
+	/*gamestate = GameState{};
+	gamestate.aiSide[0] = 0;
+	gamestate.aiSide[1] = 4;
+	gamestate.autoInput = 1;*/
+	GameState temp;
+	//有游戏先询问
+	if (hasGame) {
+		if (!confirmNew()) {
+			return false;
+		}
+	}
+	system("cls");
+
+	// 选择双方控制方式
+	cout << "=====================================" << endl;
+	cout << "             新游戏设置" << endl;
+	cout << "=====================================" << endl;
+
+	for (int i = 0; i <= 5; i++) {
+		cout <<"       " << i << ". " << playerName[i] << endl;
+	}
+
+	cout << "       " << "Q. 返回主菜单" << endl;
+	cout << endl;
+
+	for (int side = 0; side < 2; side++) {
+
+		if (side == 0) {
+			cout << "请选择红方控制方式：";
+		}
+		else {
+			cout << "请选择蓝方控制方式：";
+		}
+
+		int choice = readOption(5);
+
+		if (choice == -1) {
+			return false;
+		}
+
+		temp.aiSide[side] = choice;
+	}
+
+	// 选择输入模式
+	if (temp.aiSide[0] == 0 ||
+		temp.aiSide[1] == 0) {
+
+		//ADD 统一格式
+		system("cls");
+		cout << "=====================================" << endl;
+		cout << "             新游戏设置" << endl;
+		cout << "=====================================" << endl;
+
+
+		cout << endl;
+		cout << "       " << "0. 手动输入起点和终点" << endl;
+		cout << "       " << "1. 自动确定起点" << endl;
+		cout << "       " << "Q. 返回主菜单" << endl;
+		cout << endl;
+		cout << "请选择操作模式：";
+
+		int choice = readOption(1);
+
+		if (choice == -1) {
+			return false;
+		}
+
+		temp.autoInput = choice;
+	}
+
+	// 确认本局配置
+	system("cls");
+
+	cout << "=====================================" << endl;
+	cout << "             本局游戏设置" << endl;
+	cout << "=====================================" << endl;
+	cout << endl;
+	cout << "       " << "红方：" << playerName[temp.aiSide[0]] << endl;
+	cout << "       " << "蓝方：" << playerName[temp.aiSide[1]] << endl;
+
+	if (temp.aiSide[0] == 0 ||
+		temp.aiSide[1] == 0) {
+
+		if (temp.autoInput == 0) {
+			cout << "       " << "操作模式：手动输入起点和终点" << endl;
+		}
+		else {
+			cout << "操作模式：自动确定起点" << endl;
+		}
+	}
+
+	cout << endl;
+
+	if (hasGame) {
+		cout << "注意：开始新游戏将放弃当前对局！" << endl;
+	}
+
+	cout << "1. 确认开始" << endl;
+	cout << "0. 取消并返回主菜单" << endl;
+
+	int confirm = readOption(1);
+
+	if (confirm != 1) {
+		return false;
+	}
+
+	//询问布局相关
+	system("cls");
+
+	cout << "=====================================" << endl;
+	cout << "             开局布局设置" << endl;
+	cout << "=====================================" << endl;
+	cout << endl;
+
+	cout << "       1. 手动布局" << endl;
+	cout << "       2. 自动随机布局" << endl;
+	cout << "       3. 预设推荐布局" << endl;
+	cout << "       Q. 返回主菜单" << endl;
+
+	cout << endl;
+	cout << "=====================================" << endl;
+
+	int layoutMode;
+
+	while (true) {
+
+		cout << "请选择布局方式：";
+
+		layoutMode = readOption(3);
+
+		if (layoutMode == -1) {
+			return false;
+		}
+
+		if (layoutMode == 0) {
+			cout << "请输入1~3之间的数字！" << endl;
+			continue;
+		}
+
+		break;
+	}
+
+	//进行布局
+	if (!setupLayout(temp, layoutMode)) {
+		return false;
+	}
+
+	// 确认后正式替换游戏状态
+	gamestate = temp;
+
+	return true;
+}
+
 
 int main() {
 	while (true) {
@@ -64,9 +263,10 @@ int main() {
 
 		switch (choice) {
 		case 1:
-			newGame();
-			hasGame = true;
-			playGame();
+			if (newGame()) {
+				hasGame = true;
+				playGame();
+			}
 			break;
 
 		case 2:
@@ -118,18 +318,18 @@ int main() {
 
 //打印棋盘
 /*
-	 1    2    3    4    5
-  +----+----+----+----+----+
-1 |    |    |    |    |    |
-  +----+----+----+----+----+
-2 |    |    |    |    |    |
-  +----+----+----+----+----+
-3 |    |    |    |    |    |
-  +----+----+----+----+----+
-4 |    |    |    |    |    |
-  +----+----+----+----+----+
-5 |    |    |    |    |    |
-  +----+----+----+----+----+
+	 1    2    3    4    5   
+  +----+----+----+----+----+ |
+1 |    |    |    |    |    | |
+  +----+----+----+----+----+ |
+2 |    |    |    |    |    | |
+  +----+----+----+----+----+ |
+3 |    |    |    |    |    | |
+  +----+----+----+----+----+ |
+4 |    |    |    |    |    | |
+  +----+----+----+----+----+ |
+5 |    |    |    |    |    | |
+  +----+----+----+----+----+ |
   round1 State:Blue Rondom:
 */
 int showMenu() { //展示菜单;
@@ -187,12 +387,54 @@ void showboard() {
 	cout << " Round:" << gamestate.roundnum << " State:" << who[gamestate.whoPut] << " Random:" << gamestate.randomNum << endl << endl;;
 }
 
+void showAiMove(int x1, int y1, int x2, int y2,int killchess) {
+	string name[13] = {
+		"B1","B2","B3","B4","B5","B6",
+		"  ",
+		"R1","R2","R3","R4","R5","R6"
+	};
+
+	string who[2] = { "红方", "蓝方" };
+
+	// 获取移动后的棋子编号
+	int chess = gamestate.board[y2 - 1][x2 - 1];
+
+	// 打印移动后的棋盘
+	showboard();
+
+	// 打印行动信息
+	cout << who[gamestate.whoPut]
+		<< "将" << name[chess + 6]
+		<< "从(" << x1 << "," << y1 << ")"
+		<< "移动到(" << x2 << "," << y2 << ")";
+
+
+	if (killchess) {
+		//被吃掉的是谁的？
+		int whokilled = 1;
+		if (killchess > 0)whokilled = 0;
+
+		cout << ",吃掉了" <<who[whokilled]<<"的"<< name[killchess + 6];
+	}
+
+	cout << endl;
+
+	cout << "按任意键继续……" << flush;
+
+	int key = _getch();
+
+	// 处理方向键、功能键等扩展按键
+	if (key == 0 || key == 224) {
+		_getch();
+	}
+}
+
 //询问选择找最大还是最小的
 int askToChoose(int c1, int c2, int who) {
 	for (int i = 0;; i = 1) {
 		if (i == 1)cout << "请在两个棋子中选择一个输入数字!!!" << endl;
 		char name[2] = { 'R','B' };
-		showboard;
+		//showboard();
 		//cout << "请在" << name[who] << c2 << "与" << name[who] << c1 << "中选择一个来移动，输入数字即可:";
 		int in;
 		//cin >> in;
@@ -229,6 +471,7 @@ void congratulation(int i) {
 
 void playGame() {
 	int putAllowed = 1;//输入合法性检验；
+	int wrongtype = -1;//不合法种类提示;
 	int aboutToMove = 0;
 	int choice1 = 0;
 	int choice2 = 0;
@@ -240,6 +483,7 @@ void playGame() {
 			if (putAllowed == 0) {
 				cout << "输入不合法！" << endl;
 				putAllowed = 1;
+				wrongtype = -1;
 			}
 			/*--------------------------------------------*/
 			//cout << "请指定骰子(1-6):";
@@ -281,8 +525,9 @@ void playGame() {
 		else {
 			//输入合法性
 			if (putAllowed == 0) {
-				cout << "输入不合法！" << endl;
+				cout << "输入不合法("<<wrongInf[wrongtype] <<")!" << endl;
 				putAllowed = 1;
+				wrongtype = -1;
 			}
 
 			getChoices(gamestate, choice1, choice2, aboutToMove);
@@ -312,11 +557,13 @@ void playGame() {
 					stringstream ss(input);
 					if (!(ss >> x1 >> y1 >> x2 >> y2)) {
 						putAllowed = 0;
+						wrongtype = 1;//1:格式错误；
 						continue;
 					}
 					string extra;
 					if (ss >> extra) {
 						putAllowed = 0;
+						wrongtype = 1;//1:格式错误;
 						continue;
 					}
 					//-----------------------------------------------------------------
@@ -345,19 +592,31 @@ void playGame() {
 					stringstream ss(input);
 					if (!(ss >>x2 >> y2)) {
 						putAllowed = 0;
+						wrongtype = 1;//1:格式错误；
 						continue;
 					}
 					string extra;
 					if (ss >> extra) {
 						putAllowed = 0;
+						wrongtype = 1;//1:格式错误；
 						continue;
 					}
 					//-----------------------------------------------------------------
 
 				}
 			}
-			if (ifMoveAllowed(x1, y1, x2, y2, gamestate.whoPut,gamestate,choice1,choice2)) {
+			if (ifMoveAllowed(x1, y1, x2, y2, gamestate.whoPut,gamestate,choice1,choice2,wrongtype)) {
+				//接入一个被吃棋子的功能
+				int killchess = gamestate.board[y2-1][x2-1];
+
 				moveChess(x1, y1, x2, y2, gamestate);
+
+				//展示AI移动信息；
+				if (gamestate.aiSide[gamestate.whoPut] != 0) {
+					showAiMove(x1, y1, x2, y2,killchess);
+				}
+
+
 				//判断胜负；
 				if (haswin(gamestate)) {
 					//哪方？播报！

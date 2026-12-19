@@ -1,0 +1,97 @@
+[
+  {
+    "pair": 16,
+    "red": "V32",
+    "ply": 2,
+    "trial": 0,
+    "original": 1073.448,
+    "reason": null,
+    "engine": "V32Opening",
+    "ms": 719.348,
+    "peak": 72876032,
+    "depth": 0,
+    "nodes": 0,
+    "move": [
+      3,
+      4,
+      3,
+      3
+    ]
+  },
+  {
+    "pair": 16,
+    "red": "V32",
+    "ply": 2,
+    "trial": 1,
+    "original": 1073.448,
+    "reason": null,
+    "engine": "V32Opening",
+    "ms": 716.843,
+    "peak": 72876032,
+    "depth": 0,
+    "nodes": 0,
+    "move": [
+      3,
+      4,
+      3,
+      3
+    ]
+  },
+  {
+    "pair": 16,
+    "red": "V32",
+    "ply": 2,
+    "trial": 2,
+    "original": 1073.448,
+    "reason": null,
+    "engine": "V32Opening",
+    "ms": 717.656,
+    "peak": 72876032,
+    "depth": 0,
+    "nodes": 0,
+    "move": [
+      3,
+      4,
+      3,
+      3
+    ]
+  },
+  {
+    "pair": 16,
+    "red": "V32",
+    "ply": 2,
+    "trial": 3,
+    "original": 1073.448,
+    "reason": null,
+    "engine": "V32Opening",
+    "ms": 719.35,
+    "peak": 72876032,
+    "depth": 0,
+    "nodes": 0,
+    "move": [
+      3,
+      4,
+      3,
+      3
+    ]
+  },
+  {
+    "pair": 16,
+    "red": "V32",
+    "ply": 2,
+    "trial": 4,
+    "original": 1073.448,
+    "reason": null,
+    "engine": "V32Opening",
+    "ms": 716.102,
+    "peak": 72876032,
+    "depth": 0,
+    "nodes": 0,
+    "move": [
+      3,
+      4,
+      3,
+      3
+    ]
+  }
+]

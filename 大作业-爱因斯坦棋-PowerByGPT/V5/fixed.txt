@@ -1,0 +1,4 @@
+3 red 554 blue 464 pairs L/D/W 82 818 100 peak 4.17 ms
+1 red 554 blue 465 pairs L/D/W 92 797 111 peak 4.54 ms
+2 red 542 blue 473 pairs L/D/W 99 787 114 peak 4.46 ms
+0 red 581 blue 438 pairs L/D/W 102 777 121 peak 3.43 ms

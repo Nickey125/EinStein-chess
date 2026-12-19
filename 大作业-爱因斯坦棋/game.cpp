@@ -1,10 +1,32 @@
 #include<algorithm>
+#include<string>
+#include<iostream>
+#include <random>
 #include "game.h"
 
 using namespace std;
 
+int readOption(int high) { //通用数字选择器***
+	string input;
+	while (getline(cin, input)) {
+		if (input == "q" || input == "Q") {
+			return -1;
+		}
+		if (input.length() == 1 &&
+			input[0] >= '0' &&
+			input[0] <= '0' + high) {
+
+			return input[0] - '0';
+		}
+		cout << "输入不合法，请输入0到"
+			<< high << "之间的数字，或Q返回：";
+	}
+	return -1;
+}
+
+
 //检测移动合理性；
-bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& gamestate,int c1,int c2) {
+bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& gamestate,int c1,int c2,int&wrongtype) {
 	if ((x1 >= 1 && x1 <= 5) &&
 		(x2 >= 1 && x2 <= 5) &&
 		(y1 >= 1 && y1 <= 5) &&
@@ -22,7 +44,9 @@ bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& game
 						(x2 - x1) + (y2 - y1) != 0) {
 						return 1;
 					}
+					else wrongtype = 4;//4：移动方式不合规
 				}
+				else wrongtype = 3;//3：无可移动棋子
 			}
 			else { //who=1;蓝色；
 				if (gamestate.board[y1 - 1][x1 - 1] < 0) {
@@ -31,10 +55,14 @@ bool ifMoveAllowed(int x1, int y1, int x2, int y2, int who,const GameState& game
 						(x2 - x1) + (y2 - y1) != 0) {
 						return 1;
 					}
+					else wrongtype = 4;//4：移动方式不合规
 				}
+				else wrongtype = 3;//3：无可移动棋子
 			}
 		}
+		else wrongtype = 3;//3：无可移动棋子
 	}
+	else wrongtype = 2;//2：超出棋盘范围！
 	return 0;
 }
 
@@ -139,5 +167,194 @@ bool rebuildIfOnBoard(GameState& gamestate) {
 			//重复错误
 		}
 	}
+	return true;
+}
 
+/*--------------------------以下是布局阶段函数------------------------------*/
+const int rowOf[7] = { 0, 0,0,0,1,1,2 };
+const int colOf[7] = { 0, 0,1,2,0,1,0 };
+
+//1.手动布局
+int& slot(GameState& state, int side, int pos) { //位置查询函数，返回一个布局编号对应的位置;
+	int r = rowOf[pos];
+	int c = colOf[pos];
+
+	if (side == 1) {
+		return state.board[4 - r][4 - c];
+	}
+
+	return state.board[r][c];
+}
+
+void showLayout(const GameState& state, int side) { 
+	string cell[5][5];//这里的棋盘要存储编号和棋子两种类型的数据，弃用gamestate中的board;
+
+	// 将实际棋盘转换为显示字符串
+	for (int r = 0; r < 5; r++) {
+		for (int c = 0; c < 5; c++) {
+
+			int value = state.board[r][c];
+
+			if (value > 0) {
+				cell[r][c] = "R" + to_string(value);
+			}
+			else if (value < 0) {
+				cell[r][c] = "B" + to_string(value + 7);
+			}
+			else {
+				cell[r][c] = "  ";
+			}
+		}
+	}
+
+	// 对当前阵营尚未放置棋子的格子进行编号
+	for (int pos = 1; pos <= 6; pos++) {
+
+		int r = rowOf[pos];
+		int c = colOf[pos];
+
+		if (side == 1) { //蓝方在此对称;
+			r = 4 - r;
+			c = 4 - c;
+		}
+
+		if (state.board[r][c] == 0) {
+			cell[r][c] = " " + to_string(pos);
+		}
+	}
+
+	// 打印棋盘
+	system("cls");
+
+	cout << "=====================================" << endl;
+	cout << "             开局布局" << endl;
+	cout << "=====================================" << endl;
+
+	cout << endl;
+
+	cout << "     1    2    3    4    5" << endl;
+	cout << "  +----+----+----+----+----+" << endl;
+
+	for (int i = 0; i < 5; i++) {
+		cout << i + 1 << " ";
+
+		for (int j = 0; j < 5; j++) {
+			cout << "| " << cell[i][j] << " ";
+		}
+
+		cout << "|" << endl;
+		cout << "  +----+----+----+----+----+" << endl;
+	}
+
+	cout << endl;
+}
+
+//布局函数;
+bool setupLayout(GameState& state, int mode) {
+
+	// 随机数引擎
+	static mt19937 rng(random_device{}());
+
+	// 推荐布局
+	const int preset[2][6] = {
+		{ 1,2,3,4,5,6 },
+		{ 6,1,2,4,3,5 }
+	};
+
+	// 第一步：清空原有棋盘
+	for (int i = 0; i < 5; i++) {
+		for (int j = 0; j < 5; j++) {
+			state.board[i][j] = 0;
+		}
+	}
+
+	// 第二步：先红方，后蓝方
+	for (int side = 0; side < 2; side++) {
+
+		// 手动布局且当前方为人类玩家
+		if (mode == 1 && state.aiSide[side] == 0) {
+
+			// 依次放置1~6号棋子
+			for (int num = 1; num <= 6; num++) {
+
+				showLayout(state, side);
+
+				while (true) {
+
+					if (side == 0) {
+						cout << "当前为红方布局" << endl;
+						cout << "请选择R" << num;
+					}
+					else {
+						cout << "当前为蓝方布局" << endl;
+						cout << "请选择B" << num;
+					}
+
+					cout << "的放置位置（1~6）"
+						<< "，输入Q取消：" << endl;
+
+					int pos = readOption(6);
+
+					// 取消布局
+					if (pos == -1) {
+						return false;
+					}
+
+					// 检查位置编号
+					if (pos == 0) {
+						cout << "请输入1~6之间的数字！" << endl;
+						continue;
+					}
+
+					// 检查是否已经放置棋子
+					if (slot(state, side, pos) != 0) {
+						cout << "该位置已经被占用！" << endl;
+						continue;
+					}
+
+					// 放置棋子
+					slot(state, side, pos) = num - 7 * side;
+
+					break;
+				}
+			}
+		}
+
+		// 自动布局
+		else {
+
+			int order[6] = { 1,2,3,4,5,6 };
+
+			// 随机布局
+			if (mode == 2) {
+				shuffle(order, order + 6, rng);
+			}
+
+			// 推荐布局
+			else {
+				for (int i = 0; i < 6; i++) {
+					order[i] = preset[side][i];
+				}
+			}
+
+			// 将棋子写入棋盘
+			for (int pos = 1; pos <= 6; pos++) {
+				slot(state, side, pos)
+					= order[pos - 1] - 7 * side;
+			}
+		}
+	}
+
+	// 第三步：重建棋子存活信息
+	if (!rebuildIfOnBoard(state)) {
+		return false;
+	}
+
+	// 第四步：检查双方棋子数量
+	if (state.ifOnBoard[0][0] != 6 ||
+		state.ifOnBoard[1][0] != 6) {
+		return false;
+	}
+
+	return true;
 }

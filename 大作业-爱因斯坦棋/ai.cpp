@@ -1,11 +1,12 @@
 #include<math.h>
 #include <algorithm>
 #include <random>
+#include<vector>
 #include "game.h"
 #include "ai.h"
 using namespace std;
 
-
+Put getBestMove(const vector<Node>& tree, int root);
 
 //为投色子与随机选择准备的通用随机数生成***
 int randomInt(int left, int right) {
@@ -103,6 +104,12 @@ int simulation(GameState gamestate) {
 		//合法行棋
 		Put putchess[6] = {};
 		int numofput = generateAllPut(gamestate, putchess);
+
+		//异常检测***
+		if (numofput <= 0 || numofput > 6) {
+			throw std::logic_error("合法走法数量异常");
+		}
+
 		//选择其中一步;
 		int stepchoice = -1;
 		//1.有直接胜利的行动时直接进行
@@ -121,9 +128,275 @@ int simulation(GameState gamestate) {
 	return haswin(gamestate);
 }
 
+//<--------------------此下开始准备完成MCTS ------------------>
+//创建节点（将一个gamestate转化为一个节点）
+int createNode(vector<Node>& tree, const GameState& gamestate, int parent) {
+	Node node;
+	node.state = gamestate;
+	node.parent = parent;
+	
+	//在非终点时生成走法
+	if (haswin(gamestate) == 0 && gamestate.randomNum != 0) {
+		node.numofput = generateAllPut(gamestate, node.moves);
+	}
+	int index = static_cast<int>(tree.size());//类型转化，为什么不直接return?减少计算；
+	tree.push_back(node);
+	return index; //返回节点编号
+}
+
+//拓展节点
+int expand(vector<Node>& tree, int current, int index) { //当前节点编号，与拓展分支编号(调用哪个moves);
+	GameState next = tree[current].state;//下一步？
+	//扩展决策节点
+	if (next.randomNum == 0) {
+		next.randomNum = index + 1;
+	}
+	else { //拓展机会节点
+		simulateMove(next, tree[current].moves[index]);
+	}
+	int newNode = createNode(tree, next, current);
+	tree[current].child[index] = newNode;
+	return newNode; //返回新节点编号;
+}
+
+//UCT计算函数***
+double calculateUCT(
+	const Node& parent,
+	const Node& child,
+	int aiSide
+) {
+	if (child.visits == 0)
+		return numeric_limits<double>::infinity();
+
+	double rate =
+		1.0 * child.wins / child.visits;
+
+	if (parent.state.whoPut != aiSide) {
+		rate = 1.0 - rate;
+	}
+
+	double C = sqrt(2.0);
+
+	double exploration =
+		C * sqrt(
+			log(parent.visits) / child.visits
+		);
+
+	return rate + exploration;
+}
+
+int selectAndExpand( //选择与拓展函数***
+	vector<Node>& tree,
+	int root,
+	int aiSide
+) {
+	// 从根节点开始搜索
+	int current = root;
+
+	while (true) {
+
+		// 1. 判断是否已经到达终局节点
+		if (haswin(tree[current].state) != 0) {
+			return current;
+		}
+
+		// 2. 机会节点：尚未掷骰
+		if (tree[current].state.randomNum == 0) {
+
+			// 等概率选择骰子1~6，对应数组下标0~5
+			int index = randomInt(0, 5);
+
+			// 对应骰子结果尚未扩展
+			if (tree[current].child[index] == -1) {
+				return expand(tree, current, index);
+			}
+
+			// 已经扩展，继续向下搜索
+			current = tree[current].child[index];
+
+			continue;
+		}
+
+		// 3. 决策节点：已经掷骰
+
+		int numofput = tree[current].numofput;
+
+		// 异常检查
+		if (numofput <= 0 || numofput > 6) {
+			throw logic_error("决策节点合法行动数量异常");
+		}
+
+		// 3.1 优先寻找能够直接获胜的行动
+		for (int i = 0; i < numofput; i++) {
+
+			if (winnextstep(
+				tree[current].moves[i],
+				tree[current].state
+			)) {
+
+				// 获胜行动尚未扩展
+				if (tree[current].child[i] == -1) {
+					return expand(tree, current, i);
+				}
+
+				// 获胜行动已经扩展，直接返回终局节点
+				return tree[current].child[i];
+			}
+		}
+
+		// 3.2 寻找尚未扩展的行动
+		for (int i = 0; i < numofput; i++) {
+
+			if (tree[current].child[i] == -1) {
+
+				return expand(tree, current, i);
+			}
+		}
+
+		// 3.3 所有行动均已扩展，使用UCT选择子节点
+		int bestChild = -1;
+
+		double bestValue =
+			-numeric_limits<double>::infinity();
+
+		for (int i = 0; i < numofput; i++) {
+
+			int child = tree[current].child[i];
+
+			double value = calculateUCT(
+				tree[current],
+				tree[child],
+				aiSide
+			);
+
+			if (value > bestValue) {
+
+				bestValue = value;
+
+				bestChild = child;
+			}
+		}
+
+		// 异常检查
+		if (bestChild == -1) {
+			throw logic_error("UCT未找到有效子节点");
+		}
+
+		// 4. 进入选中的子节点，继续向下搜索
+		current = bestChild;
+	}
+}
+
+void backpropagation(//反向传播，将胜利数据同步到父节点***
+	vector<Node>& tree,
+	int current,
+	int result,
+	int aiSide
+) {
+	int winFlag = 1 - 2 * aiSide;
+
+	while (current != -1) {
+
+		tree[current].visits++;
+
+		if (result == winFlag) {
+			tree[current].wins++;
+		}
+
+		current = tree[current].parent;
+	}
+}
+
+Put MCTS( //MCTS主函数***
+	const GameState& gamestate,
+	int times
+) {
+	int aiSide = gamestate.whoPut;
+
+	vector<Node> tree;
+
+	tree.reserve(times + 1);
+
+	int root = createNode(
+		tree, gamestate, -1
+	);
+
+	for (int i = 0; i < times; i++) {
+
+		// 1. 选择
+		// 2. 扩展
+		int current = selectAndExpand(
+			tree, root, aiSide
+		);
+
+		// 3. 模拟
+		int result = simulation(
+			tree[current].state
+		);
+
+		// 4. 反向传播
+		backpropagation(
+			tree, current, result, aiSide
+		);
+	}
+
+	// 最终选择访问次数最多的行动
+	return getBestMove(tree, root);
+}
+
+Put getBestMove( //决定最终落子***
+	const vector<Node>& tree,
+	int root
+) {
+	int bestIndex = -1;
+	int maxVisits = -1;
+
+	for (int i = 0;
+		i < tree[root].numofput;
+		i++) {
+
+		int child = tree[root].child[i];
+
+		if (child == -1)
+			continue;
+
+		if (tree[child].visits > maxVisits) {
+
+			maxVisits = tree[child].visits;
+
+			bestIndex = i;
+		}
+	}
+
+	if (bestIndex == -1) {
+		throw logic_error("未找到有效搜索结果");
+	}
+
+	return tree[root].moves[bestIndex];
+}
+
+
+
 Put ai(const GameState& gamestate) { //ai主程序；
 	Put putchess[6] = {};
 	int numofput = generateAllPut(gamestate,putchess);
+
+	//直接胜利检测***
+	for (int i = 0; i < numofput; i++) {
+		if (winnextstep(putchess[i], gamestate)) {
+			return putchess[i];
+		}
+	}
+
+	//MCTS蒙特卡洛不支持
+	if (gamestate.aiSide[gamestate.whoPut] == 3) {
+		return MCTS(gamestate, 6000);
+	}
+	
+	//此处提供由GPT编写并训练的两个神经网络模型
+	const int mode = gamestate.aiSide[gamestate.whoPut];
+	if (mode == 4) return aiV32(gamestate);
+	if (mode == 5) return aiV4(gamestate);
 
 	//将生成的方案进行打分；
 	putchess[0].grade = 1;
@@ -178,10 +451,10 @@ int winnextstep(const Put& putchess,const GameState& gamestate) {
 	return 0;
 }
 
-int easyjudge(const GameState& gamestate, const Put& putchess) {
+int easyjudge(const GameState& gamestateold, const Put& putchess) {
 	int grade = 1;
-	GameState temp = gamestate;
-	moveChess(putchess.x1, putchess.y1, putchess.x2, putchess.y2, temp);
+	GameState gamestate = gamestateold;
+	moveChess(putchess.x1, putchess.y1, putchess.x2, putchess.y2, gamestate);
 	//对下一步成功给予极大奖励;
 	if ((gamestate.board[0][0] < 0 && gamestate.whoPut == 1)||(gamestate.ifOnBoard[0][0]==0))return 99999;
 	else if ((gamestate.board[4][4] > 0 && gamestate.whoPut == 0)||(gamestate.ifOnBoard[1][0] == 0))return 99999;
