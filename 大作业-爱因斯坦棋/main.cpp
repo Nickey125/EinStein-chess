@@ -106,6 +106,7 @@ bool confirmNew() { //是否覆盖现有存档，它可能会永久消失？？？
 }
 
 GameState gamestate;
+
 bool newGame() { //用于初始化;
 	/*gamestate = GameState{};
 	gamestate.aiSide[0] = 0;
@@ -377,17 +378,17 @@ int main() {
 //打印棋盘
 /*
 	 1    2    3    4    5   
-  +----+----+----+----+----+ |
-1 |    |    |    |    |    | |
-  +----+----+----+----+----+ |
-2 |    |    |    |    |    | |
-  +----+----+----+----+----+ |
-3 |    |    |    |    |    | |
-  +----+----+----+----+----+ |
-4 |    |    |    |    |    | |
-  +----+----+----+----+----+ |
-5 |    |    |    |    |    | |
-  +----+----+----+----+----+ |
+  +----+----+----+----+----+ 
+1 |    |    |    |    |    | 
+  +----+----+----+----+----+ 
+2 |    |    |    |    |    | 
+  +----+----+----+----+----+ 
+3 |    |    |    |    |    | 
+  +----+----+----+----+----+ 
+4 |    |    |    |    |    | 
+  +----+----+----+----+----+ 
+5 |    |    |    |    |    | 
+  +----+----+----+----+----+ 
   round1 State:Blue Rondom:
 */
 int showMenu() { //展示菜单;
@@ -445,7 +446,7 @@ void showboard() {
 	cout << " Round:" << gamestate.roundnum << " State:" << who[gamestate.whoPut] << " Random:" << gamestate.randomNum << endl << endl;;
 }
 
-void showAiMove(int x1, int y1, int x2, int y2,int killchess) {
+bool showAiMove(int x1, int y1, int x2, int y2,int killchess) {
 	string name[13] = {
 		"B1","B2","B3","B4","B5","B6",
 		"  ",
@@ -477,14 +478,41 @@ void showAiMove(int x1, int y1, int x2, int y2,int killchess) {
 
 	cout << endl;
 
-	cout << "按任意键继续……" << flush;
-
-	int key = _getch();
-
-	// 处理方向键、功能键等扩展按键
-	if (key == 0 || key == 224) {
-		_getch();
+	//胜利即不再询问
+	if (haswin(gamestate)) {
+		return true;
 	}
+
+	// 等待玩家操作
+	string input;
+
+	while (true) {
+		cout << "按Enter继续游戏，输入Q返回主菜单：";
+
+		if (!getline(cin, input)) {
+			return false;
+		}
+
+		if (input.empty()) {
+			return true;
+		}
+
+		if (input == "q" || input == "Q") {
+			return false;
+		}
+
+		cout << "输入不合法，请重新输入！" << endl;
+	}
+
+	//等待玩家操作
+	//cout << "按任意键继续……" << flush;
+
+	//int key = _getch();
+
+	//// 处理方向键、功能键等扩展按键
+	//if (key == 0 || key == 224) {
+	//	_getch();
+	//}
 }
 
 //询问选择找最大还是最小的
@@ -669,9 +697,12 @@ void playGame() {
 
 				moveChess(x1, y1, x2, y2, gamestate);
 
+				//记录是否继续游戏-防止直接退出后读档依然是蓝方行动
+				bool continueGame = true;
+
 				//展示AI移动信息；
 				if (gamestate.aiSide[gamestate.whoPut] != 0) {
-					showAiMove(x1, y1, x2, y2,killchess);
+					continueGame=showAiMove(x1, y1, x2, y2,killchess);
 				}
 
 
@@ -684,11 +715,15 @@ void playGame() {
 					system("pause");
 					return;
 				}
-				else {
-					//开始下局;
-					gamestate.randomNum = 0;
-					gamestate.whoPut = 1 - gamestate.whoPut;
-					gamestate.roundnum++;
+
+				//开始下局;
+				gamestate.randomNum = 0;
+				gamestate.whoPut = 1 - gamestate.whoPut;
+				gamestate.roundnum++;
+
+				// 玩家要求暂停游戏
+				if (!continueGame) {
+					return;
 				}
 			}
 			else {
@@ -797,7 +832,9 @@ void showInstructions() {
 			cout << "2. AI对战" << endl;
 			cout << "   AI将自动计算并执行走棋操作。" << endl;
 			cout << "   每次AI行动后，系统将展示移动及吃子信息。" << endl;
-			cout << "   按任意键继续游戏。" << endl;
+			cout << "   AI行动后，按Enter继续游戏。" << endl;
+			cout << "   输入Q并按回车可暂停游戏并返回主菜单。" << endl;
+			cout << "   暂停后可通过主菜单保存当前游戏。" << endl;
 			cout << "   部分AI需要一定的计算时间，请耐心等待。" << endl;
 			cout << endl;
 
