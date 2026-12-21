@@ -33,6 +33,12 @@
     <ClCompile Include="aiV32.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="replay.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="replay_ui.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="game.h">
@@ -42,6 +48,9 @@
       <Filter>头文件</Filter>
     </ClInclude>
     <ClInclude Include="save.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="replay.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>

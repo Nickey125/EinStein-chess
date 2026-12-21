@@ -9,6 +9,7 @@
 #include "game.h"
 #include "ai.h"
 #include"save.h"
+#include"replay.h"
 using namespace std;
 
 //一些函数声明
@@ -17,6 +18,13 @@ int showMenu();
 void showInstructions();
 int chooseSave(bool isSave);
 bool confirmOverwrite();
+// ***
+int chooseMovie(bool saving);
+void browseMovies();
+bool endMenu(const Replay& r);
+
+// 是否重新开始一局
+bool replayRestart = false;
 
 const string playerName[6] = {
 	"人类玩家",
@@ -106,6 +114,7 @@ bool confirmNew() { //是否覆盖现有存档，它可能会永久消失？？？
 }
 
 GameState gamestate;
+Replay currentReplay;//录像记录位置
 
 bool newGame() { //用于初始化;
 	/*gamestate = GameState{};
@@ -261,13 +270,19 @@ bool newGame() { //用于初始化;
 	// 确认后正式替换游戏状态
 	gamestate = temp;
 
+	// 初始化完整录像
+	beginReplay(currentReplay, gamestate, true);
+
 	return true;
 }
 
 
 int main() {
 	while (true) {
-		int choice = showMenu();
+		int choice = replayRestart ? 1 : showMenu();
+		//在replayRestart=1时候直接选择choice1,否则展示菜单;
+
+		replayRestart = false;
 
 		switch (choice) {
 		case 1:
@@ -310,7 +325,7 @@ int main() {
 			}
 
 			// 正式保存
-			if (saveGame(gamestate, id)) {
+			if (saveGame(gamestate, id, currentReplay)) {
 				cout << "游戏已成功保存至存档"
 					<< id << "！" << endl;
 			}
@@ -322,41 +337,72 @@ int main() {
 			break;
 		}
 		case 4: {
+
 			// 选择存档位置
 			int id = chooseSave(false);
 
 			// 取消读取
 			if (id == -1) {
+
 				break;
 			}
 
-			// 先读取至临时变量
+			// 临时游戏状态
 			GameState temp;
 
-			if (!loadGame(temp, id)) {
+			// 临时历史录像
+			Replay loadedReplay;
+
+			// 同时读取游戏及录像
+			if (!loadGame(
+				temp,
+				id,
+				&loadedReplay
+			)) {
+
 				cout << "存档不存在或存档已损坏！" << endl;
+
 				system("pause");
+
 				break;
 			}
+
 
 			// 防止当前游戏进度丢失
 			if (hasGame) {
+
 				cout << "读取存档将放弃当前未保存的进度！" << endl;
+
 				cout << "是否继续？(Y/N)：";
 
 				string input;
 
 				if (!getline(cin, input) ||
 					(input != "Y" && input != "y")) {
+
 					break;
 				}
 			}
 
+
 			// 正式替换游戏状态
 			gamestate = temp;
+
+			// 正式替换历史录像
+			currentReplay = loadedReplay;
+
 			hasGame = true;
 
-			cout << "成功读取存档" << id << "！" << endl;
+
+			cout << "成功读取存档"
+				<< id << "！" << endl;
+
+			// 旧版存档提示
+			if (!currentReplay.fromStart) {
+
+				cout << "该存档的录像从中途开始记录。"
+					<< endl;
+			}
 
 			system("pause");
 
@@ -366,6 +412,10 @@ int main() {
 		}
 		case 5:
 			showInstructions();
+			break;
+
+		case 6:
+			browseMovies();
 			break;
 
 		case 0:
@@ -405,6 +455,7 @@ int showMenu() { //展示菜单;
 		cout << "          3. 保存游戏" << endl;
 		cout << "          4. 读取存档" << endl;
 		cout << "          5. 操作说明" << endl;
+		cout << "          6. 对局录像" << endl;
 		cout << "          0. 退出游戏" << endl;
 
 		cout << endl;
@@ -418,7 +469,7 @@ int showMenu() { //展示菜单;
 		}
 
 		if (input.length() == 1 &&
-			input[0] >= '0' && input[0] <= '5') {
+			input[0] >= '0' && input[0] <= '6') {
 			return input[0] - '0';
 		}
 
@@ -695,7 +746,19 @@ void playGame() {
 				//接入一个被吃棋子的功能
 				int killchess = gamestate.board[y2-1][x2-1];
 
-				moveChess(x1, y1, x2, y2, gamestate);
+				moveChess(x1, y1, x2, y2, gamestate);//行棋
+
+				// 记录一次正式移动
+				if (!appendMove(
+					currentReplay,
+					gamestate,
+					x1, y1,
+					x2, y2,
+					killchess
+				)) {
+					cout << "录像容量或状态异常，无法继续记录！" << endl;
+					system("pause");
+				}
 
 				//记录是否继续游戏-防止直接退出后读档依然是蓝方行动
 				bool continueGame = true;
@@ -707,12 +770,25 @@ void playGame() {
 
 
 				//判断胜负；
+				// 判断游戏是否结束
 				if (haswin(gamestate)) {
-					//哪方？播报！
+
+					// 展示最终棋盘及胜负信息
 					congratulation(haswin(gamestate));
+
+					// 当前游戏已经结束
 					hasGame = false;
 
-					system("pause");
+					cout << "按Enter进入对局结束菜单：" << flush;
+
+					string line;
+
+					if (getline(cin, line)) {
+
+						// 根据玩家选择决定是否重新开始
+						replayRestart = endMenu(currentReplay);
+					}
+
 					return;
 				}
 
@@ -750,7 +826,7 @@ void showInstructions() {
 		switch (page) {
 
 		case 1:
-			cout << "【一、游戏规则】                          (1/3)" << endl;
+			cout << "【一、游戏规则】                          (1/4)" << endl;
 			cout << endl;
 
 			cout << "1. 棋盘与棋子" << endl;
@@ -782,7 +858,7 @@ void showInstructions() {
 			break;
 
 		case 2:
-			cout << "【二、游戏设置与走棋操作】                (2/3)" << endl;
+			cout << "【二、游戏设置与走棋操作】                (2/4)" << endl;
 			cout << endl;
 
 			cout << "1. 开始新游戏" << endl;
@@ -818,7 +894,7 @@ void showInstructions() {
 			break;
 
 		case 3:
-			cout << "【三、AI对战与存档管理】                  (3/3)" << endl;
+			cout << "【三、AI对战与存档管理】                  (3/4)" << endl;
 			cout << endl;
 
 			cout << "1. AI类型" << endl;
@@ -847,9 +923,10 @@ void showInstructions() {
 			cout << "4. 保存与读取" << endl;
 			cout << "   在主菜单输入3，选择存档位置并保存游戏。" << endl;
 			cout << "   在主菜单输入4，选择已有存档并继续游戏。" << endl;
-			cout << "   系统提供" << SAVE_COUNT << "个独立存档位置。" << endl;
-			cout << "   存档界面可预览回合数、行动方及双方类型。" << endl;
-			cout << "   覆盖已有存档前，系统将要求确认。" << endl;
+			cout << "   系统提供" << SAVE_COUNT<< "个独立存档位置。" << endl;
+			cout << "   保存游戏时将同时保存本局历史录像。" << endl;
+			cout << "   读取存档后可以继续原有录像记录。" << endl;
+			cout << "   旧版存档的录像从读取位置开始记录。" << endl;
 			cout << endl;
 
 			cout << "5. 注意事项" << endl;
@@ -858,6 +935,42 @@ void showInstructions() {
 			cout << "   退出程序前请及时保存游戏，以免进度丢失。" << endl;
 
 			break;
+
+		case 4:
+
+			cout << "【四、录像回放】                          (4/4)" << endl;
+			cout << endl;
+
+			cout << "1. 查看录像" << endl;
+			cout << "   每局游戏结束后，可以查看或保存本局录像。" << endl;
+			cout << "   在主菜单输入6，可以观看已保存的历史录像。" << endl;
+			cout << endl;
+
+			cout << "2. 播放间隔" << endl;
+			cout << "   播放前需要输入每一步的播放间隔。" << endl;
+			cout << "   输入0，使用手动播放模式。" << endl;
+			cout << "   输入1~60000，使用自动播放模式，单位为毫秒。" << endl;
+			cout << "   例如输入1000，表示每秒前进一步。" << endl;
+			cout << endl;
+
+			cout << "3. 播放控制" << endl;
+			cout << "   Enter/D    前进一步" << endl;
+			cout << "   A          后退一步并暂停" << endl;
+			cout << "   R          返回初始布局" << endl;
+			cout << "   E          跳转至最终棋局" << endl;
+			cout << "   S          重新设置播放间隔" << endl;
+			cout << "   空格       暂停或恢复自动播放" << endl;
+			cout << "   Q          退出录像" << endl;
+			cout << endl;
+
+			cout << "4. 保存录像" << endl;
+			cout << "   游戏结束后可以选择独立保存本局录像。" << endl;
+			cout << "   游戏存档和独立录像分别管理。" << endl;
+			cout << "   覆盖已有录像前，系统将要求确认。" << endl;
+			cout << endl;
+
+			break;
+
 		}
 
 		cout << endl;
@@ -867,7 +980,7 @@ void showInstructions() {
 			cout << "    A. 上一页";
 		}
 
-		if (page < 3) {
+		if (page < 4) {
 			cout << "    D. 下一页";
 		}
 
@@ -888,7 +1001,7 @@ void showInstructions() {
 		if ((input == "a" || input == "A") && page > 1) {
 			page--;
 		}
-		else if ((input == "d" || input == "D") && page < 3) {
+		else if ((input == "d" || input == "D") && page < 4) {
 			page++;
 		}
 		else {
@@ -1016,3 +1129,319 @@ bool confirmOverwrite() {
 		cout << "输入不合法，请输入Y或N！" << endl;
 	}
 }
+
+//以下的代码关于回放功能***
+
+//--------------------------------------------------
+// 选择录像位置
+//--------------------------------------------------
+
+int chooseMovie(bool saving) {
+
+	while (true) {
+
+		system("cls");
+
+		cout << "==================================================" << endl;
+
+		if (saving) {
+
+			cout << "                  保存本局录像" << endl;
+		}
+		else {
+
+			cout << "                  查看历史录像" << endl;
+		}
+
+		cout << "==================================================" << endl;
+		cout << endl;
+
+
+		// 遍历所有录像位置
+		for (int i = 1; i <= SAVE_COUNT; i++) {
+
+			cout << "  录像" << i << "    ";
+
+			Replay preview;
+
+			// 空录像槽
+			if (!movieExists(i)) {
+
+				cout << "[空]" << endl;
+
+				continue;
+			}
+
+			// 读取失败
+			if (!loadMovie(preview, i)) {
+
+				cout << "[录像损坏或不可读取]" << endl;
+
+				continue;
+			}
+
+
+			// 获取初始棋局
+			const GameState& s =
+				preview.frames[0].state;
+
+			// 显示双方控制方式
+			cout << playerName[s.aiSide[0]]
+				<< " vs "
+				<< playerName[s.aiSide[1]]
+				<< "    ";
+
+			// 显示胜负
+			if (preview.winner == 1) {
+
+				cout << "红胜    ";
+			}
+			else {
+
+				cout << "蓝胜    ";
+			}
+
+			// 显示完整录像或续局
+			if (preview.fromStart) {
+
+				cout << "完整录像    ";
+			}
+			else {
+
+				cout << "读档续局    ";
+			}
+
+			// 显示总步数
+			cout << preview.count - 1
+				<< "步" << endl;
+		}
+
+
+		cout << endl;
+		cout << "==================================================" << endl;
+
+		cout << "  Q. 返回" << endl;
+		cout << endl;
+
+		if (saving) {
+
+			cout << "请选择保存位置：";
+		}
+		else {
+
+			cout << "请选择要观看的录像：";
+		}
+
+		int id = readOption(SAVE_COUNT);
+
+
+		// 取消
+		if (id == -1) {
+
+			return -1;
+		}
+
+		// 不能选择0
+		if (id == 0) {
+
+			cout << "录像编号不合法！" << endl;
+
+			system("pause");
+
+			continue;
+		}
+
+
+		// 读取不存在的录像
+		if (!saving && !movieExists(id)) {
+
+			cout << "该位置没有录像！" << endl;
+
+			system("pause");
+
+			continue;
+		}
+
+
+		// 保存时检查覆盖
+		if (saving && movieExists(id)) {
+
+			cout << "该位置已有录像，确认覆盖吗？(Y/N)：";
+
+			string answer;
+
+			if (!getline(cin, answer)) {
+
+				return -1;
+			}
+
+			if (answer != "Y" && answer != "y") {
+
+				continue;
+			}
+		}
+
+		return id;
+	}
+}
+
+//--------------------------------------------------
+// 浏览历史录像
+//--------------------------------------------------
+
+void browseMovies() {
+
+	while (true) {
+
+		// 选择录像
+		int id = chooseMovie(false);
+
+		// 返回主菜单
+		if (id == -1) {
+
+			return;
+		}
+
+		// 独立录像变量
+		Replay movie;
+
+		// 读取录像
+		if (loadMovie(movie, id)) {
+
+			// 播放录像
+			playReplay(movie, playerName);
+		}
+		else {
+
+			cout << "录像损坏或读取失败！" << endl;
+
+			system("pause");
+		}
+	}
+}
+
+//--------------------------------------------------
+// 游戏结束菜单
+//--------------------------------------------------
+
+bool endMenu(const Replay& r) {
+
+	if (r.count < 1 || r.count > MAX_FRAMES) {
+
+		return false;
+	}
+
+	while (true) {
+
+		system("cls");
+
+		// 获取双方信息
+		const GameState& s =
+			r.frames[0].state;
+
+
+		cout << "==================================================" << endl;
+		cout << "                    对局结束" << endl;
+		cout << "==================================================" << endl;
+		cout << endl;
+
+		cout << "  红方："
+			<< playerName[s.aiSide[0]]
+			<< endl;
+
+		cout << "  蓝方："
+			<< playerName[s.aiSide[1]]
+			<< endl;
+
+		cout << endl;
+
+
+		// 显示获胜方
+		if (r.winner == 1) {
+
+			cout << "  获胜方：红方" << endl;
+		}
+		else if (r.winner == -1) {
+
+			cout << "  获胜方：蓝方" << endl;
+		}
+
+
+		// 显示记录步数
+		if (r.fromStart) {
+
+			cout << "  总步数："
+				<< r.count - 1
+				<< endl;
+		}
+		else {
+
+			cout << "  续局记录步数："
+				<< r.count - 1
+				<< endl;
+		}
+
+
+		cout << endl;
+		cout << "==================================================" << endl;
+		cout << endl;
+
+		cout << "             1. 查看本局录像" << endl;
+		cout << "             2. 保存本局录像" << endl;
+		cout << "             3. 再来一局" << endl;
+		cout << "             0. 返回主菜单" << endl;
+
+		cout << endl;
+		cout << "==================================================" << endl;
+
+		cout << "请选择：";
+
+		int op = readOption(3);
+
+
+		// 返回主菜单
+		if (op == 0 || op == -1) {
+
+			return false;
+		}
+
+
+		// 查看本局录像
+		if (op == 1) {
+
+			playReplay(r, playerName);
+		}
+
+
+		// 保存本局录像
+		else if (op == 2) {
+
+			int id = chooseMovie(true);
+
+			if (id == -1) {
+
+				continue;
+			}
+
+			if (saveMovie(r, id)) {
+
+				cout << "录像已成功保存至录像"
+					<< id << "！" << endl;
+			}
+			else {
+
+				cout << "录像保存失败！" << endl;
+			}
+
+			system("pause");
+		}
+
+
+		// 再来一局
+		else if (op == 3) {
+
+			return true;
+		}
+	}
+}
+

@@ -128,11 +128,14 @@
     <ClCompile Include="aiV4.cpp" />
     <ClCompile Include="game.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="replay.cpp" />
+    <ClCompile Include="replay_ui.cpp" />
     <ClCompile Include="save.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ai.h" />
     <ClInclude Include="game.h" />
+    <ClInclude Include="replay.h" />
     <ClInclude Include="save.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
