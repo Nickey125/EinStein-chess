@@ -39,7 +39,7 @@ const string wrongInf[5] = {
 	"",
 	"数据格式错误",
 	"超出棋盘范围",
-	"无可移动棋子",
+	"起点无棋子或棋子不可移动",
 	"移动不合规"
 };
 
@@ -196,6 +196,7 @@ bool newGame() { //用于初始化;
 	cout << endl;
 	cout << "       " << "红方：" << playerName[temp.aiSide[0]] << endl;
 	cout << "       " << "蓝方：" << playerName[temp.aiSide[1]] << endl;
+	cout << "       先手方：红方" << endl;
 
 	if (temp.aiSide[0] == 0 ||
 		temp.aiSide[1] == 0) {
@@ -598,8 +599,8 @@ int askToChoose(int c1, int c2, int who) {
 }
 
 //胜利播报
-void congratulation(int i) {
-	showboard();
+void congratulation(int i,bool needprint) {
+	if(needprint)showboard();
 	string who[3] = { "Blue"," "," Red" };
 	cout << "----------------------------" << endl;
 	cout << who[i + 1] << " has won! Congratulations!" << endl;
@@ -680,6 +681,20 @@ void playGame() {
 			else {
 				//手动调试：
 				if (gamestate.autoInput == 0) {
+
+					//显示本回合可移动棋子；
+					char color = gamestate.whoPut == 0 ? 'R' : 'B';
+					cout << "本回合可移动棋子：";
+					if (aboutToMove != 0) {
+						cout << color << aboutToMove;
+					}
+					else {
+						cout << color << choice1
+							<< " 或 "
+							<< color << choice2;
+					}
+					cout << endl;
+
 					//cout << "请按x1 y1 x2 y2格式(x-列，y-行)，输入被棋子位置与落子位置" << endl;
 					//cin >> x1 >> y1 >> x2 >> y2;
 					//-----------------------------------------------------------------
@@ -774,7 +789,7 @@ void playGame() {
 				if (haswin(gamestate)) {
 
 					// 展示最终棋盘及胜负信息
-					congratulation(haswin(gamestate));
+					congratulation(haswin(gamestate), gamestate.aiSide[gamestate.whoPut]==0);
 
 					// 当前游戏已经结束
 					hasGame = false;
